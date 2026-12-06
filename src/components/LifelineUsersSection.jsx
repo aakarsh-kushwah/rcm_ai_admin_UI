@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Users, KeyRound, Eye, EyeOff, RefreshCw, Search, Copy, Check } from 'lucide-react';
 import apiClient from '../services/apiClient';
+import './LifelineUsersSection.css';
 
 export default function LifelineUsersSection() {
   const [users, setUsers] = useState([]);
@@ -75,267 +76,132 @@ export default function LifelineUsersSection() {
   });
 
   return (
-    <section
-      aria-label="Lifeline Users"
-      style={{
-        background: '#ffffff',
-        border: '1px solid #e5e7eb',
-        borderRadius: 14,
-        padding: 18,
-        marginBottom: 20,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          marginBottom: 14
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              background: '#eef2ff',
-              color: '#3730a3',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <KeyRound size={20} />
+    <div className="llu-root">
+      <header className="llu-header">
+        <div className="llu-title-wrap">
+          <div className="llu-icon-box">
+            <KeyRound size={22} />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#111827' }}>
-              Lifeline Users
-            </h2>
-            <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>
-              Users who logged in with Buyer ID &amp; password in the Lifeline section
-            </p>
+            <h1>Lifeline Users</h1>
+            <p>Users who logged in with Buyer ID &amp; password in the Lifeline section</p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 14px',
-              borderRadius: 10,
-              background: '#f0fdf4',
-              border: '1px solid #bbf7d0',
-              color: '#166534',
-              fontWeight: 700,
-              fontSize: 13.5
-            }}
-          >
+        <div className="llu-actions">
+          <div className="llu-stat-pill">
             <Users size={16} />
-            <span>Total Lifeline Users: {summary.totalUsersWithCredentials}</span>
+            <span>Total Lifeline Users: <strong>{summary.totalUsersWithCredentials}</strong></span>
           </div>
 
           <button
             type="button"
+            className="llu-refresh-btn"
             onClick={() => fetchLifelineUsers(search)}
             disabled={loading}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: '1px solid #d1d5db',
-              background: '#fff',
-              color: '#111827',
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: 'pointer'
-            }}
           >
-            <RefreshCw size={15} className={loading ? 'spin' : ''} />
+            <RefreshCw size={15} className={loading ? 'llu-spin' : ''} />
             <span>Refresh</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <form
-        onSubmit={handleSearchSubmit}
-        style={{
-          display: 'flex',
-          gap: 8,
-          marginBottom: 14,
-          maxWidth: 420
-        }}
-      >
-        <div style={{ position: 'relative', flex: 1 }}>
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#9ca3af'
-            }}
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by Buyer ID or Name..."
-            style={{
-              width: '100%',
-              height: 36,
-              padding: '0 10px 0 32px',
-              borderRadius: 8,
-              border: '1px solid #d1d5db',
-              fontSize: 13
-            }}
-          />
-        </div>
-        <button
-          type="submit"
-          style={{
-            height: 36,
-            padding: '0 14px',
-            borderRadius: 8,
-            border: 'none',
-            background: '#111827',
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer'
-          }}
-        >
-          Search
-        </button>
-      </form>
+      <div className="llu-card">
+        <form onSubmit={handleSearchSubmit} className="llu-search-bar">
+          <div className="llu-input-wrap">
+            <Search size={16} className="llu-search-ico" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by Buyer ID or Name..."
+            />
+          </div>
+          <button type="submit" className="llu-search-btn">Search</button>
+        </form>
 
-      {error && (
-        <div
-          style={{
-            padding: '10px 12px',
-            borderRadius: 8,
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            fontSize: 13,
-            marginBottom: 12
-          }}
-        >
-          {error}
-        </div>
-      )}
+        {error && <div className="llu-error">{error}</div>}
 
-      <div style={{ overflowX: 'auto' }}>
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            fontSize: 13
-          }}
-        >
-          <thead>
-            <tr style={{ background: '#f9fafb', borderBottom: '1px solid #e5e7eb', textAlign: 'left' }}>
-              <th style={{ padding: '10px 12px', color: '#374151' }}>#</th>
-              <th style={{ padding: '10px 12px', color: '#374151' }}>Buyer ID</th>
-              <th style={{ padding: '10px 12px', color: '#374151' }}>Name</th>
-              <th style={{ padding: '10px 12px', color: '#374151' }}>Password</th>
-              <th style={{ padding: '10px 12px', color: '#374151' }}>Last Login / Update</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="llu-table-wrap">
+          <table className="llu-table">
+            <thead>
               <tr>
-                <td colSpan={5} style={{ padding: 18, textAlign: 'center', color: '#6b7280' }}>
-                  Loading Lifeline users...
-                </td>
+                <th>#</th>
+                <th>Buyer ID</th>
+                <th>Name</th>
+                <th>Password</th>
+                <th>Last Login / Update</th>
               </tr>
-            ) : filteredUsers.length === 0 ? (
-              <tr>
-                <td colSpan={5} style={{ padding: 18, textAlign: 'center', color: '#6b7280' }}>
-                  No Lifeline users found.
-                </td>
-              </tr>
-            ) : (
-              filteredUsers.map((u, idx) => {
-                const rowKey = u.id ?? `${u.buyer_id}-${idx}`;
-                const isVisible = Boolean(visiblePasswords[rowKey]);
-                const passText = u.password ?? '';
-                return (
-                  <tr key={rowKey} style={{ borderBottom: '1px solid #f3f4f6' }}>
-                    <td style={{ padding: '10px 12px', color: '#6b7280' }}>{idx + 1}</td>
-                    <td style={{ padding: '10px 12px', fontWeight: 700, color: '#111827' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <span>{u.buyer_id}</span>
-                        <button
-                          type="button"
-                          title="Copy ID"
-                          onClick={() => handleCopy(u.buyer_id, `id-${rowKey}`)}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: '#6b7280',
-                            padding: 2
-                          }}
-                        >
-                          {copiedId === `id-${rowKey}` ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                        </button>
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px 12px', color: '#1f2937' }}>{u.name || '—'}</td>
-                    <td style={{ padding: '10px 12px', fontFamily: 'monospace' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <span>{isVisible ? passText : '••••••••'}</span>
-                        <button
-                          type="button"
-                          title={isVisible ? 'Hide password' : 'Show password'}
-                          onClick={() => togglePasswordVisibility(rowKey)}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: '#4b5563',
-                            padding: 2
-                          }}
-                        >
-                          {isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </button>
-                        {passText && (
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="llu-empty">Loading Lifeline users...</td>
+                </tr>
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="llu-empty">No Lifeline users found.</td>
+                </tr>
+              ) : (
+                filteredUsers.map((u, idx) => {
+                  const rowKey = u.id ?? `${u.buyer_id}-${idx}`;
+                  const isVisible = Boolean(visiblePasswords[rowKey]);
+                  const passText = u.password ?? '';
+                  const isOldPlaceholder = passText === 'Not saved (old login)';
+
+                  return (
+                    <tr key={rowKey}>
+                      <td className="llu-muted" data-label="#">{idx + 1}</td>
+                      <td data-label="Buyer ID">
+                        <div className="llu-inline">
+                          <span className="llu-buyer-id">{u.buyer_id}</span>
                           <button
                             type="button"
-                            title="Copy password"
-                            onClick={() => handleCopy(passText, `pw-${rowKey}`)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              cursor: 'pointer',
-                              color: '#6b7280',
-                              padding: 2
-                            }}
+                            className="llu-icon-btn"
+                            title="Copy Buyer ID"
+                            onClick={() => handleCopy(u.buyer_id, `id-${rowKey}`)}
                           >
-                            {copiedId === `pw-${rowKey}` ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                            {copiedId === `id-${rowKey}` ? <Check size={14} className="llu-ok" /> : <Copy size={14} />}
                           </button>
-                        )}
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px 12px', color: '#6b7280', fontSize: 12.5 }}>
-                      {u.updated_at ? new Date(u.updated_at).toLocaleString('en-IN') : '—'}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                        </div>
+                      </td>
+                      <td className="llu-name" data-label="Name">{u.name || '—'}</td>
+                      <td data-label="Password">
+                        <div className="llu-inline">
+                          <span className={`llu-pass ${isOldPlaceholder ? 'llu-pass-old' : ''}`}>
+                            {isVisible ? (passText || '—') : '••••••••'}
+                          </span>
+                          <button
+                            type="button"
+                            className="llu-icon-btn"
+                            title={isVisible ? 'Hide password' : 'Show password'}
+                            onClick={() => togglePasswordVisibility(rowKey)}
+                          >
+                            {isVisible ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
+                          {passText && !isOldPlaceholder && (
+                            <button
+                              type="button"
+                              className="llu-icon-btn"
+                              title="Copy password"
+                              onClick={() => handleCopy(passText, `pw-${rowKey}`)}
+                            >
+                              {copiedId === `pw-${rowKey}` ? <Check size={14} className="llu-ok" /> : <Copy size={14} />}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className="llu-date" data-label="Last Update">
+                        {u.updated_at ? new Date(u.updated_at).toLocaleString('en-IN') : '—'}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,0 +1,396 @@
+/* ==========================================================
+   LifelineUsersSection.css
+   Dark admin theme matching Dashboard.css & Layout.css.
+   Desktop: full table | Mobile: clean stacked card rows.
+   ========================================================== */
+
+.llu-root {
+  --llu-surface: var(--al-surface, #14171d);
+  --llu-surface-2: var(--al-surface-2, #1c2028);
+  --llu-line: var(--al-line, #262b35);
+  --llu-ink: var(--al-ink, #eef0f4);
+  --llu-ink-2: var(--al-ink-2, #9aa1b2);
+
+  max-width: 1280px;
+  margin: 0 auto;
+  color: var(--llu-ink);
+}
+
+.llu-root *,
+.llu-root *::before,
+.llu-root *::after {
+  box-sizing: border-box;
+}
+
+.llu-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.llu-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.llu-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  color: #22d3ee;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.llu-header h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--llu-ink);
+}
+
+.llu-header p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--llu-ink-2);
+}
+
+.llu-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.llu-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: #34d399;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.llu-stat-pill strong {
+  color: #ffffff;
+}
+
+.llu-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--llu-surface-2);
+  border: 1px solid var(--llu-line);
+  color: var(--llu-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.llu-refresh-btn:hover:not(:disabled) {
+  background: #232936;
+  border-color: rgba(6, 182, 212, 0.5);
+}
+
+.llu-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.llu-card {
+  background: var(--llu-surface);
+  border: 1px solid var(--llu-line);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.llu-search-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  max-width: 460px;
+}
+
+.llu-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.llu-search-ico {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--llu-ink-2);
+  pointer-events: none;
+}
+
+.llu-input-wrap input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 38px;
+  border-radius: 10px;
+  background: var(--llu-surface-2);
+  border: 1px solid var(--llu-line);
+  color: var(--llu-ink);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.llu-input-wrap input::placeholder {
+  color: var(--llu-ink-2);
+}
+
+.llu-input-wrap input:focus {
+  border-color: #06b6d4;
+}
+
+.llu-search-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: none;
+  background: #06b6d4;
+  color: #081018;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.16s ease;
+}
+
+.llu-search-btn:hover {
+  background: #22d3ee;
+}
+
+.llu-error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+}
+
+.llu-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--llu-line);
+}
+
+.llu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.llu-table thead th {
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--llu-ink-2);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--llu-surface-2);
+  border-bottom: 1px solid var(--llu-line);
+}
+
+.llu-table tbody td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--llu-line);
+  color: var(--llu-ink);
+  vertical-align: middle;
+}
+
+.llu-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.llu-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.llu-muted {
+  color: var(--llu-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.llu-buyer-id {
+  font-weight: 700;
+  color: #22d3ee;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.llu-name {
+  font-weight: 600;
+  color: var(--llu-ink);
+}
+
+.llu-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.llu-pass {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: var(--llu-ink);
+  background: var(--llu-surface-2);
+  border: 1px solid var(--llu-line);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.llu-pass-old {
+  color: var(--llu-ink-2);
+  font-family: inherit;
+  font-style: italic;
+}
+
+.llu-icon-btn {
+  background: var(--llu-surface-2);
+  border: 1px solid var(--llu-line);
+  color: var(--llu-ink-2);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.llu-icon-btn:hover {
+  background: #252b38;
+  color: var(--llu-ink);
+}
+
+.llu-ok {
+  color: #34d399;
+}
+
+.llu-date {
+  color: var(--llu-ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.llu-empty {
+  text-align: center;
+  padding: 28px !important;
+  color: var(--llu-ink-2);
+}
+
+.llu-spin {
+  animation: lluSpin 0.9s linear infinite;
+}
+
+@keyframes lluSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .llu-card {
+    padding: 14px;
+  }
+
+  .llu-search-bar {
+    max-width: 100%;
+  }
+
+  .llu-table-wrap {
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .llu-table thead {
+    display: none;
+  }
+
+  .llu-table,
+  .llu-table tbody,
+  .llu-table tr,
+  .llu-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .llu-table tbody tr {
+    background: var(--llu-surface-2);
+    border: 1px solid var(--llu-line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .llu-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .llu-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--llu-line);
+    gap: 12px;
+    text-align: right;
+  }
+
+  .llu-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .llu-table tbody td::before {
+    content: attr(data-label);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--llu-ink-2);
+    text-transform: uppercase;
+    text-align: left;
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llu-refresh-btn,
+  .llu-input-wrap input,
+  .llu-search-btn,
+  .llu-icon-btn {
+    transition: none;
+  }
+
+  .llu-spin {
+    animation: none;
+  }
+}

@@ -6,6 +6,7 @@ import AdminProtectedRoute from './components/AdminProtectedRoute';
 
 import AdminDashboard from './components/AdminDashboard';
 import UserManagement from './components/UserManagement';
+import LifelineUsersSection from './components/LifelineUsersSection';
 import AdminManagement from './components/AdminManagement';
 import VideoManagement from './components/VideoManagement';
 import ChannelManagement from './components/ChannelManagement';
@@ -35,6 +36,7 @@ export default function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="users" element={<UserManagement />} />
+        <Route path="lifeline-users" element={<LifelineUsersSection />} />
         <Route path="admins" element={<AdminManagement />} />
         <Route path="videos" element={<VideoManagement />} />
         <Route path="channels" element={<ChannelManagement />} />
@@ -53,4 +55,3 @@ export default function App() {
     </Routes>
   );
 }
-
