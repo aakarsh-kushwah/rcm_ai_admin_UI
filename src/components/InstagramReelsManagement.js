@@ -28,6 +28,8 @@ import {
   X,
   Check,
   Activity,
+  Clock,
+  Info,
 } from 'lucide-react';
 import './InstagramReelsManagement.css';
 
@@ -36,7 +38,6 @@ const PAGE_SIZE = 12;
 const SINGLE_ID = 'none';
 const RESERVED_PATHS = ['reel', 'reels', 'p', 'tv', 'explore', 'stories', 'accounts'];
 
-// Dedicated scraper base URL (e.g. https://tablet.teamdekho.in), falling back to apiClient baseURL
 const SCRAPER_BASE_URL =
   (process.env.REACT_APP_SCRAPER_URL || '').trim().replace(/\/+$/, '') ||
   (apiClient.defaults?.baseURL || '').trim().replace(/\/+$/, '');
@@ -69,9 +70,9 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const fmtNum = (n) => compact.format(Number(n) || 0);
 
 const fmtDate = (d) => {
-  if (!d) return 'Never';
+  if (!d) return 'Never synced';
   const date = new Date(d);
-  if (Number.isNaN(date.getTime())) return 'Never';
+  if (Number.isNaN(date.getTime())) return 'Never synced';
   return date.toLocaleString(undefined, {
     day: 'numeric',
     month: 'short',
@@ -109,6 +110,26 @@ function parseInput(raw) {
     return { type: 'account', key: username.toLowerCase(), label: username };
   }
   return { type: 'invalid' };
+}
+
+function getAccountSyncBadge(acc, syncing, queued) {
+  if (syncing) {
+    return { label: 'Syncing now', tone: 'sync' };
+  }
+  if (queued) {
+    return { label: 'In queue', tone: 'warn' };
+  }
+  const rawStatus = String(acc.lastSyncStatus || acc.syncStatus || '').toLowerCase();
+  if (rawStatus === 'error' || rawStatus === 'failed') {
+    return { label: 'Sync error', tone: 'err' };
+  }
+  if (rawStatus === 'rate_limited_or_empty' || rawStatus === 'warning') {
+    return { label: '0 fetched (Rate-limit / Empty)', tone: 'warn' };
+  }
+  if ((acc.reelsCount || 0) === 0) {
+    return { label: '0 reels in DB', tone: 'warn' };
+  }
+  return { label: 'Synced', tone: 'ok' };
 }
 
 /* ---------------- Small pieces ---------------- */
@@ -153,8 +174,9 @@ const AccountCard = memo(function AccountCard({
   onDelete,
 }) {
   const active = acc.isActive !== false;
-  const status = String(acc.lastSyncStatus || acc.syncStatus || '').toUpperCase();
-  const isZeroReels = (acc.reelsCount || 0) === 0;
+  const badge = getAccountSyncBadge(acc, syncing, queued);
+  const newCount = Number(acc.lastNewReelsCount ?? acc.lastNewCount ?? 0);
+  const reason = acc.syncReason || acc.lastSyncError || '';
 
   return (
     <article className={`igm-account ${active ? '' : 'is-off'} ${syncing ? 'is-syncing' : ''}`}>
@@ -169,43 +191,46 @@ const AccountCard = memo(function AccountCard({
             {(acc.username || '?').charAt(0).toUpperCase()}
           </div>
           <div className="igm-account-id">
-            <strong>{acc.name || acc.username}</strong>
+            <strong>{acc.displayName || acc.name || acc.username}</strong>
             <span>@{acc.username}</span>
           </div>
-          {syncing ? (
-            <span className="igm-badge igm-badge-sync">Syncing</span>
-          ) : queued ? (
-            <span className="igm-badge igm-badge-warn">Queued</span>
-          ) : status === 'FAILED' ? (
-            <span className="igm-badge igm-badge-err">Failed</span>
-          ) : isZeroReels ? (
-            <span className="igm-badge igm-badge-warn">0 reels</span>
-          ) : null}
+          <span className={`igm-badge igm-badge-${badge.tone}`}>
+            {syncing && <RefreshCw size={11} className="igm-spin" />}
+            {badge.label}
+          </span>
           <ChevronRight size={18} className="igm-go" />
         </div>
+
         <div className="igm-account-meta">
-          <span className="igm-chip">{acc.category || 'General'}</span>
-          <span>
-            <b>{acc.reelsCount || 0}</b> reels
+          <span className="igm-chip">{acc.category || 'Motivation'}</span>
+          <span className="igm-count-box">
+            <b>{acc.reelsCount || 0}</b> saved in DB
           </span>
-          {Number(acc.lastNewCount) > 0 && (
-            <span className="igm-new-pill">+{acc.lastNewCount} new</span>
-          )}
-          <span className="igm-muted-sm">Synced {fmtDate(acc.lastSyncedAt)}</span>
+          {newCount > 0 && <span className="igm-new-pill">+{newCount} new</span>}
+          <span className="igm-muted-sm">
+            <Clock size={12} /> {fmtDate(acc.lastSyncedAt)}
+          </span>
         </div>
+
+        {reason && !syncing && (
+          <div className={`igm-reason-box is-${badge.tone}`}>
+            <Info size={13} />
+            <span>{reason}</span>
+          </div>
+        )}
       </button>
 
       <div className="igm-account-actions">
-        <Switch on={active} onChange={() => onToggle(acc.id)} labelOn="Active" labelOff="Inactive" />
+        <Switch on={active} onChange={() => onToggle(acc.id)} labelOn="Active" labelOff="Paused" />
         <div className="igm-row-gap">
           <button
             type="button"
-            className={`igm-btn igm-btn-sm ${isZeroReels && !syncing ? 'igm-btn-primary' : 'igm-btn-ghost'}`}
+            className={`igm-btn igm-btn-sm ${!syncing ? 'igm-btn-primary' : 'igm-btn-ghost'}`}
             onClick={() => onSync(acc.id)}
             disabled={syncDisabled}
           >
             <RefreshCw size={14} className={syncing ? 'igm-spin' : ''} />
-            {syncing ? 'Syncing…' : queued ? 'Queued' : isZeroReels ? 'Fetch reels' : 'Sync'}
+            {syncing ? 'Syncing…' : queued ? 'Queued' : 'Sync now'}
           </button>
           <button
             type="button"
@@ -235,6 +260,7 @@ const ReelCard = memo(function ReelCard({
   const active = reel.isActive !== false;
   const link =
     reel.instagram?.embedUrl || `https://www.instagram.com/reel/${reel.shortcode || ''}/`;
+  const thumbSrc = reel.thumbnailUrl || reel.thumbnail || '';
 
   return (
     <article className={`igm-reel ${active ? '' : 'is-off'} ${selected ? 'is-selected' : ''}`}>
@@ -255,9 +281,9 @@ const ReelCard = memo(function ReelCard({
             : undefined
         }
       >
-        <Thumb src={reel.thumbnail} alt={reel.title || 'Instagram reel'} />
+        <Thumb src={thumbSrc} alt={reel.title || 'Instagram reel'} />
         <span className={`igm-pill ${active ? 'is-live' : 'is-hidden'}`}>
-          {active ? 'Live' : 'Hidden'}
+          {active ? 'Live in feed' : 'Hidden'}
         </span>
         {selectMode && (
           <span className={`igm-check ${selected ? 'is-on' : ''}`} aria-hidden="true">
@@ -372,12 +398,12 @@ function ReelsDrawer({
           return;
         }
         setReels(list);
-        setTotalPages(res.data.totalPages || 1);
+        setTotalPages(res.data.pagination?.totalPages || res.data.totalPages || 1);
         setTotal(
-          typeof res.data.total === 'number'
+          typeof res.data.pagination?.total === 'number'
+            ? res.data.pagination.total
+            : typeof res.data.total === 'number'
             ? res.data.total
-            : typeof res.data.totalCount === 'number'
-            ? res.data.totalCount
             : null
         );
         setLoadedOnce(true);
@@ -385,7 +411,7 @@ function ReelsDrawer({
     } catch (err) {
       if (isCanceled(err)) return;
       console.error('Failed to fetch reels:', err);
-      setError('Could not load reels. Check your connection and press Refresh.');
+      setError('Could not load reels. Press Refresh to try again.');
     } finally {
       if (abortRef.current === ctrl) setLoading(false);
     }
@@ -513,7 +539,7 @@ function ReelsDrawer({
               </div>
             )}
             <div className="igm-account-id">
-              <strong>{isSingle ? 'Single reels' : account.name || account.username}</strong>
+              <strong>{isSingle ? 'Single reels' : account.displayName || account.name || account.username}</strong>
               {isSingle ? (
                 <span>Reels added by link, not from an account</span>
               ) : (
@@ -539,7 +565,7 @@ function ReelsDrawer({
                 on={active}
                 onChange={() => onToggleAccount(account.id)}
                 labelOn="Account active"
-                labelOff="Account inactive"
+                labelOff="Account paused"
               />
               <button
                 type="button"
@@ -556,7 +582,7 @@ function ReelsDrawer({
           )}
 
           <div className="igm-row-gap">
-            <span className="igm-muted-sm">{total != null ? `${total} reels` : ''}</span>
+            <span className="igm-muted-sm">{total != null ? `${total} reels in DB` : ''}</span>
             <button
               type="button"
               className="igm-btn igm-btn-ghost igm-btn-sm"
@@ -612,7 +638,7 @@ function ReelsDrawer({
                 ? 'No single reels yet. Paste a reel link above to add one.'
                 : syncing
                 ? 'Scraping reels in background… list will refresh automatically.'
-                : 'No reels for this account yet. Press Fetch reels to scrape them.'}
+                : 'No reels saved for this account yet. Press Sync now to fetch reels.'}
             </div>
           ) : (
             <div className={`igm-reels ${loading ? 'is-loading' : ''}`}>
@@ -705,36 +731,60 @@ export default function InstagramReelsManagement() {
       });
       const act = res?.data?.data || res?.data;
       if (act && typeof act === 'object') {
-        const mappedLogs = Array.isArray(act.recentLogs)
-          ? act.recentLogs.slice(0, 8).map((l) => ({
-              id: l.id,
-              time: fmtTimeOnly(l.timestamp),
-              text: l.message,
-              tone:
-                l.level === 'error'
-                  ? 'err'
-                  : l.level === 'success'
-                  ? 'ok'
-                  : l.level === 'progress'
-                  ? 'sync'
+        const rawLogs = Array.isArray(act.recentLogs)
+          ? act.recentLogs
+          : Array.isArray(act.items)
+          ? act.items.map((it, idx) => ({
+              id: it.accountId || idx,
+              timestamp: it.finishedAt || it.startedAt || Date.now(),
+              level:
+                it.status === 'syncing'
+                  ? 'progress'
+                  : it.status === 'error'
+                  ? 'error'
+                  : it.status === 'ok'
+                  ? 'success'
                   : 'info',
+              message: `@${it.username}: ${it.status} · ${it.scrapedCount ?? 0} scraped, +${
+                it.newReelsCount ?? 0
+              } new, ${it.totalReels ?? 0} total${it.reason ? ` (${it.reason})` : ''}`,
             }))
           : [];
 
+        const mappedLogs = rawLogs.slice(0, 8).map((l, idx) => ({
+          id: l.id ?? idx,
+          time: fmtTimeOnly(l.timestamp),
+          text: l.message,
+          tone:
+            l.level === 'error'
+              ? 'err'
+              : l.level === 'success'
+              ? 'ok'
+              : l.level === 'progress'
+              ? 'sync'
+              : 'info',
+        }));
+
+        const runningItem = Array.isArray(act.items)
+          ? act.items.find((x) => x.status === 'syncing')
+          : null;
+
+        const isRunning = Boolean(act.isRunning || act.status === 'syncing' || runningItem);
+
         setSyncActivity((prev) => ({
           scraperEnabled: act.scraperEnabled !== false,
-          activeAccountId: act.activeAccountId ?? null,
-          activeUsername: act.activeUsername ?? null,
-          status: act.status || 'idle',
+          activeAccountId: act.activeAccountId ?? runningItem?.accountId ?? null,
+          activeUsername: act.activeUsername ?? runningItem?.username ?? null,
+          status: isRunning ? 'syncing' : 'idle',
           queuedCount: Number(act.queuedCount || 0),
           currentProgress: act.currentProgress || prev.currentProgress,
-          lastJob: act.lastJob || prev.lastJob,
+          lastJob: act.lastJob || (Array.isArray(act.items) && act.items[0]) || prev.lastJob,
           logs: mappedLogs.length > 0 ? mappedLogs : prev.logs,
         }));
 
-        if (act.activeAccountId != null) {
-          setSyncingAccountId(act.activeAccountId);
-        } else if (act.status === 'idle') {
+        if (isRunning) {
+          setSyncingAccountId(act.activeAccountId ?? runningItem?.accountId ?? null);
+        } else {
           setSyncingAccountId(null);
         }
 
@@ -758,7 +808,7 @@ export default function InstagramReelsManagement() {
         const list = res.data.data || [];
         setAccounts(list);
         const serverSyncing = list.find(
-          (a) => String(a.lastSyncStatus || a.syncStatus || '').toUpperCase() === 'SYNCING'
+          (a) => String(a.lastSyncStatus || a.syncStatus || '').toLowerCase() === 'syncing'
         );
         if (serverSyncing) {
           setSyncingAccountId((cur) => cur ?? serverSyncing.id);
@@ -785,27 +835,35 @@ export default function InstagramReelsManagement() {
     fetchSyncActivity();
   }, [fetchAccounts, fetchSyncActivity]);
 
-  // Always poll activity lightly when syncing/queued; poll accounts every 2.5s while active
   useEffect(() => {
-    const isBusy = syncActivity.status === 'syncing' || syncingAccountId != null || syncActivity.queuedCount > 0;
+    const isBusy =
+      syncActivity.status === 'syncing' ||
+      syncingAccountId != null ||
+      syncActivity.queuedCount > 0;
     if (!isBusy) return undefined;
     const timer = setInterval(() => {
       fetchSyncActivity();
       fetchAccounts({ silent: true });
     }, 2500);
     return () => clearInterval(timer);
-  }, [syncActivity.status, syncActivity.queuedCount, syncingAccountId, fetchAccounts, fetchSyncActivity]);
+  }, [
+    syncActivity.status,
+    syncActivity.queuedCount,
+    syncingAccountId,
+    fetchAccounts,
+    fetchSyncActivity,
+  ]);
 
   const parsed = useMemo(() => parseInput(inputUrl), [inputUrl]);
 
   const inputIssue = useMemo(() => {
     if (parsed.type === 'empty') return null;
     if (parsed.type === 'invalid') {
-      return 'This does not look like an @username, profile link or reel link.';
+      return 'Enter a valid @username, Instagram profile link, or reel link.';
     }
     if (parsed.type === 'account') {
       const exists = accounts.some((a) => (a.username || '').toLowerCase() === parsed.key);
-      if (exists) return `@${parsed.label} is already connected. Tap it below to manage its reels.`;
+      if (exists) return `@${parsed.label} is already added. Tap its card below to view reels or sync.`;
     }
     return null;
   }, [parsed, accounts]);
@@ -816,7 +874,7 @@ export default function InstagramReelsManagement() {
     e.preventDefault();
     if (submittingRef.current) return;
     if (!canSubmit) {
-      showToast('Enter an @username, profile link or reel URL.', 'error');
+      showToast('Enter an @username, profile link, or reel URL.', 'error');
       return;
     }
     if (inputIssue) {
@@ -837,13 +895,13 @@ export default function InstagramReelsManagement() {
       });
       if (res.data.success) {
         const addedHandle = parsed.type === 'account' ? `@${parsed.label}` : `Reel ${parsed.label}`;
-        showToast(res.data.message || `${addedHandle} added.`);
+        showToast(res.data.message || `${addedHandle} added. Background sync started.`);
         setInputUrl('');
         await fetchAccounts({ silent: true });
         await fetchSyncActivity();
       }
     } catch (err) {
-      showToast(err.response?.data?.message || 'Could not add this. Try again.', 'error');
+      showToast(err.response?.data?.message || 'Could not add this item.', 'error');
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -871,12 +929,15 @@ export default function InstagramReelsManagement() {
         if (res.data.success) {
           const data = res.data.data || res.data;
           const totalInDb = data.reelsCount ?? data.totalReels;
-          const addedCount = data.newCount ?? data.createdCount ?? 0;
+          const addedCount = data.newReelsCount ?? data.newCount ?? data.createdCount ?? 0;
+          const reason = data.reason || '';
 
           showToast(
             totalInDb != null
-              ? `${handleLabel} synced — ${totalInDb} reels in DB${addedCount ? ` (+${addedCount} new)` : ''}.`
-              : `${handleLabel} sync completed.`
+              ? `${handleLabel}: ${totalInDb} reels in DB (+${addedCount} new)${
+                  reason ? ` — ${reason}` : ''
+                }`
+              : `${handleLabel} sync started in background.`
           );
           await fetchAccounts({ silent: true });
           await fetchSyncActivity();
@@ -919,7 +980,7 @@ export default function InstagramReelsManagement() {
 
   const handleDeleteAccount = useCallback(
     async (id) => {
-      if (!window.confirm('Remove this account? Its reels stay in the feed unless you delete them.')) return;
+      if (!window.confirm('Remove this account? Its saved reels stay unless you delete them.')) return;
       try {
         const res = await apiClient.delete(`/api/admin/instagram/accounts/${id}`);
         if (res.data.success) {
@@ -954,7 +1015,7 @@ export default function InstagramReelsManagement() {
     return accounts.filter(
       (a) =>
         (a.username || '').toLowerCase().includes(q) ||
-        (a.name || '').toLowerCase().includes(q) ||
+        (a.displayName || a.name || '').toLowerCase().includes(q) ||
         (a.category || '').toLowerCase().includes(q)
     );
   }, [accounts, accountQuery]);
@@ -986,7 +1047,7 @@ export default function InstagramReelsManagement() {
         {toast.message && (
           <div className={`igm-toast igm-toast-${toast.type}`} role="status">
             {toast.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
-            {toast.message}
+            <span>{toast.message}</span>
           </div>
         )}
       </div>
@@ -996,83 +1057,90 @@ export default function InstagramReelsManagement() {
           <Instagram size={26} />
         </span>
         <div>
-          <h2>Instagram Reels</h2>
-          <p>Add accounts, fetch reels for 0-reel accounts, and monitor sync progress.</p>
+          <h2>Instagram Reels Management</h2>
+          <p>Add accounts, run paced background sync, and see clear counts and status.</p>
         </div>
       </header>
 
       <section className="igm-stats" aria-label="Summary">
-        <div>
+        <div className="igm-stat-card">
           <strong>{accounts.length}</strong>
-          <span>Accounts</span>
+          <span>Connected accounts</span>
         </div>
-        <div>
+        <div className="igm-stat-card">
           <strong>{activeAccounts}</strong>
-          <span>Active ({zeroReelAccounts} with 0 reels)</span>
+          <span>Active ({zeroReelAccounts} currently at 0 reels)</span>
         </div>
-        <div>
+        <div className="igm-stat-card">
           <strong>{totalReels}</strong>
-          <span>Reels from accounts</span>
+          <span>Total reels saved in DB</span>
         </div>
       </section>
 
-      {(syncActivity.status === 'syncing' || lastJob || syncActivity.logs.length > 0) && (
-        <section className="igm-card igm-monitor" aria-label="Sync activity">
-          <div className="igm-monitor-head">
-            <div className="igm-row-gap">
-              <Activity size={18} className={syncActivity.status === 'syncing' ? 'igm-spin' : ''} />
-              <h3>Sync Activity</h3>
-              {syncActivity.status === 'syncing' && syncActivity.activeUsername ? (
-                <span className="igm-badge igm-badge-sync">
-                  Scraping @{syncActivity.activeUsername}
-                  {prog.maxScrolls > 0 ? ` · Scroll ${prog.scroll}/${prog.maxScrolls}` : ''}
-                  {prog.scrapedCount > 0 ? ` · ${prog.scrapedCount} found` : ''}
-                </span>
-              ) : (
-                <span className="igm-badge">Idle</span>
-              )}
-              {syncActivity.queuedCount > 0 && (
-                <span className="igm-badge igm-badge-warn">+{syncActivity.queuedCount} queued</span>
-              )}
-            </div>
-            <button
-              type="button"
-              className="igm-link-btn"
-              onClick={() => {
-                fetchSyncActivity();
-                fetchAccounts({ silent: true });
-              }}
-            >
-              Refresh status
-            </button>
+      <section className="igm-card igm-monitor" aria-label="Sync activity">
+        <div className="igm-monitor-head">
+          <div className="igm-row-gap">
+            <Activity size={18} className={syncActivity.status === 'syncing' ? 'igm-spin' : ''} />
+            <h3>Live Scraper & Sync Status</h3>
+            {syncActivity.status === 'syncing' ? (
+              <span className="igm-badge igm-badge-sync">
+                Running{syncActivity.activeUsername ? ` · @${syncActivity.activeUsername}` : ''}
+                {prog.maxScrolls > 0 ? ` · Step ${prog.scroll}/${prog.maxScrolls}` : ''}
+                {prog.scrapedCount > 0 ? ` · ${prog.scrapedCount} found` : ''}
+              </span>
+            ) : (
+              <span className="igm-badge igm-badge-ok">Ready / Idle</span>
+            )}
+            {syncActivity.queuedCount > 0 && (
+              <span className="igm-badge igm-badge-warn">+{syncActivity.queuedCount} queued</span>
+            )}
           </div>
+          <button
+            type="button"
+            className="igm-link-btn"
+            onClick={() => {
+              fetchSyncActivity();
+              fetchAccounts({ silent: true });
+            }}
+          >
+            Refresh status
+          </button>
+        </div>
 
-          {lastJob && syncActivity.status !== 'syncing' && (
-            <p className="igm-muted" style={{ marginBottom: 8 }}>
-              Last run (@{lastJob.username}): <b>{lastJob.scraped ?? 0}</b> found,{' '}
-              <b>+{lastJob.created ?? 0}</b> new, <b>{lastJob.totalReels ?? 0}</b> total in DB (
-              {lastJob.success ? 'Success' : lastJob.error || 'Failed'})
-            </p>
-          )}
+        <p className="igm-muted">
+          Scraping runs in the background with safe pacing so Instagram rate-limits are reduced.
+          If a run shows <b>0 fetched</b>, existing reels in DB stay untouched.
+        </p>
 
-          {syncActivity.logs.length > 0 && (
-            <ul className="igm-activity-list">
-              {syncActivity.logs.map((item) => (
-                <li key={item.id} className={`igm-activity-item is-${item.tone}`}>
-                  <span className="igm-activity-time">{item.time}</span>
-                  <span className="igm-activity-text">{item.text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+        {lastJob && syncActivity.status !== 'syncing' && (
+          <div className="igm-last-run">
+            <span>
+              Last run{lastJob.username ? ` (@${lastJob.username})` : ''}:{' '}
+              <b>{lastJob.scrapedCount ?? lastJob.scraped ?? 0}</b> scraped,{' '}
+              <b>+{lastJob.newReelsCount ?? lastJob.created ?? 0}</b> new,{' '}
+              <b>{lastJob.totalReels ?? 0}</b> total in DB
+            </span>
+            {lastJob.reason && <span className="igm-last-reason">{lastJob.reason}</span>}
+          </div>
+        )}
+
+        {syncActivity.logs.length > 0 && (
+          <ul className="igm-activity-list">
+            {syncActivity.logs.map((item) => (
+              <li key={item.id} className={`igm-activity-item is-${item.tone}`}>
+                <span className="igm-activity-time">{item.time || '--:--'}</span>
+                <span className="igm-activity-text">{item.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* Add */}
       <section className="igm-card">
-        <h3>Add an account or reel</h3>
+        <h3>Add an account or single reel</h3>
         <p className="igm-muted">
-          Paste an @username or profile link to connect an account, or a reel link such as{' '}
+          Paste an <code>@username</code> or profile link to connect an account, or a reel link like{' '}
           <code>instagram.com/reel/XXXX</code> to add one reel.
         </p>
 
@@ -1130,7 +1198,7 @@ export default function InstagramReelsManagement() {
             <CheckCircle2 size={14} />
             {parsed.type === 'reel'
               ? `Reel ${parsed.label} will be added.`
-              : `@${parsed.label} will be connected.`}
+              : `@${parsed.label} will be connected and synced in background.`}
           </p>
         )}
       </section>
@@ -1139,7 +1207,7 @@ export default function InstagramReelsManagement() {
       <section className="igm-section">
         <div className="igm-section-head">
           <h3>
-            <Users size={20} /> Accounts <small>{accounts.length}</small>
+            <Users size={20} /> Accounts <small>({accounts.length})</small>
           </h3>
           <div className="igm-tools">
             {accounts.length > 4 && (
@@ -1174,7 +1242,7 @@ export default function InstagramReelsManagement() {
             </span>
             <span className="igm-account-id">
               <strong>Single reels</strong>
-              <span>Reels added by link</span>
+              <span>Reels added directly by link</span>
             </span>
             <ChevronRight size={18} className="igm-go" />
           </button>

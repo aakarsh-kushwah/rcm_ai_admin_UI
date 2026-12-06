@@ -3,10 +3,15 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import apiClient from '../services/apiClient';
 import { NAV_GROUPS } from './navItems';
+import LifelineUsersSection from './LifelineUsersSection';
 import './Dashboard.css';
 
 // Sidebar me jo features hain, wahi cards bante hain (desc wale items)
 const FEATURES = NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.desc);
+
+const isUserManagementCard = (item) =>
+  /user\s*management/i.test(String(item?.label || '')) ||
+  /\/users\b/i.test(String(item?.to || ''));
 
 const FeatureCard = ({ item }) => {
     const Icon = item.icon;
@@ -44,6 +49,12 @@ function AdminDashboard() {
         return () => clearInterval(interval);
     }, []);
 
+    const userMgmtIndex = FEATURES.findIndex(isUserManagementCard);
+    const beforeAndIncludingUserMgmt =
+        userMgmtIndex >= 0 ? FEATURES.slice(0, userMgmtIndex + 1) : [];
+    const remainingFeatures =
+        userMgmtIndex >= 0 ? FEATURES.slice(userMgmtIndex + 1) : FEATURES;
+
     return (
         <div className="db-root">
             <header className="db-header">
@@ -63,8 +74,18 @@ function AdminDashboard() {
                 </div>
             </header>
 
+            {beforeAndIncludingUserMgmt.length > 0 && (
+                <div className="db-grid" style={{ marginBottom: 20 }}>
+                    {beforeAndIncludingUserMgmt.map((item) => (
+                        <FeatureCard key={item.to} item={item} />
+                    ))}
+                </div>
+            )}
+
+            <LifelineUsersSection />
+
             <div className="db-grid">
-                {FEATURES.map((item) => (
+                {remainingFeatures.map((item) => (
                     <FeatureCard key={item.to} item={item} />
                 ))}
             </div>
