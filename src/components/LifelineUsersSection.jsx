@@ -20,18 +20,38 @@ export default function LifelineUsersSection() {
       if (searchQuery && searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
-      const res = await apiClient.get('/api/lifelines/admin/lifeline-credentials', { params });
+
+      let res;
+      try {
+        res = await apiClient.get('/api/lifelines/admin/lifeline-credentials', { params });
+      } catch (primaryErr) {
+        if (primaryErr?.response?.status === 404) {
+          res = await apiClient.get('/api/admin/lifelines/credentials', { params });
+        } else {
+          throw primaryErr;
+        }
+      }
+
       const payload = res?.data || {};
       if (payload.success) {
-        const list = Array.isArray(payload.users)
+        const rawList = Array.isArray(payload.users)
           ? payload.users
           : Array.isArray(payload.data)
             ? payload.data
             : [];
-        setUsers(list);
+
+        const normalizedList = rawList.map((u, i) => ({
+          ...u,
+          id: u.id ?? `${u.buyer_id || u.buyerId || 'row'}-${i}`,
+          buyer_id: u.buyer_id ?? u.buyerId ?? '',
+          name: u.name || u.associate_name || '—',
+          password: u.password ?? u.decrypted_password ?? ''
+        }));
+
+        setUsers(normalizedList);
         setSummary({
-          totalUsersWithCredentials: Number(payload.summary?.totalUsersWithCredentials ?? list.length),
-          uniqueBuyerIds: Number(payload.summary?.uniqueBuyerIds ?? list.length)
+          totalUsersWithCredentials: Number(payload.summary?.totalUsersWithCredentials ?? normalizedList.length),
+          uniqueBuyerIds: Number(payload.summary?.uniqueBuyerIds ?? normalizedList.length)
         });
       } else {
         setError(payload.message || 'Could not load Lifeline users.');
@@ -71,7 +91,9 @@ export default function LifelineUsersSection() {
     if (!q) return true;
     return (
       String(u.buyer_id || '').toLowerCase().includes(q) ||
-      String(u.name || '').toLowerCase().includes(q)
+      String(u.name || '').toLowerCase().includes(q) ||
+      String(u.associate_name || '').toLowerCase().includes(q) ||
+      String(u.user_email || '').toLowerCase().includes(q)
     );
   });
 
@@ -148,6 +170,7 @@ export default function LifelineUsersSection() {
                   const isVisible = Boolean(visiblePasswords[rowKey]);
                   const passText = u.password ?? '';
                   const isOldPlaceholder = passText === 'Not saved (old login)';
+                  const lastTime = u.updated_at || u.last_used_at;
 
                   return (
                     <tr key={rowKey}>
@@ -192,7 +215,7 @@ export default function LifelineUsersSection() {
                         </div>
                       </td>
                       <td className="llu-date" data-label="Last Update">
-                        {u.updated_at ? new Date(u.updated_at).toLocaleString('en-IN') : '—'}
+                        {lastTime ? new Date(lastTime).toLocaleString('en-IN') : '—'}
                       </td>
                     </tr>
                   );
